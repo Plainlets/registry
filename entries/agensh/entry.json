@@ -38,7 +38,7 @@
       ],
       "executed": false
     },
-    "prepared_by": "Prepared by AI agents under Plainlets's name: three of Plainlets's agents read the code, checked the numbers against the paper and blog, and collected public posts. A second pass re-read the cited posts marked 'two reviewers'. A script checks that every cited line exists and contains the quoted text. Plainlets publishes the entry and answers for it."
+    "prepared_by": "Prepared by Plainlet Agents: three of them read the code, checked the numbers against the paper and blog, and collected public posts. A second pass re-read the cited posts marked 'two reviewers'. A script checks that every cited line exists and contains the quoted text. Plainlets publishes the entry and answers for it."
   },
   "verdict": {
     "one_line": "Real research code whose benchmark numbers match its sources, but a research harness, not a tool you can point at your own repository today.",
