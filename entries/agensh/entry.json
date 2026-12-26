@@ -1,0 +1,512 @@
+{
+  "schema_version": "1.0",
+  "id": "agensh",
+  "name": "Agensh",
+  "kind": "harness",
+  "subject": {
+    "summary": "A harness that runs a team of coding agents side by side on one Docker host. The agents coordinate through a Git server (Gitea), a chat server (Mattermost) and a shared notes board, and each agent is an existing command-line coding agent: Claude Code, Codex, Copilot or Pi.",
+    "vendor_tagline": "Multiagent Intelligence at Scale",
+    "homepage": "https://aka.ms/Agensh",
+    "repository": { "url": "https://github.com/microsoft/agensh", "host": "github" },
+    "license": "MIT",
+    "owner": { "name": "Microsoft Research", "type": "organization" },
+    "languages": ["Python", "TypeScript", "Shell"]
+  },
+  "review": {
+    "status": "published",
+    "version": 1,
+    "reviewed_at": "2026-12-25",
+    "subject_revision": {
+      "type": "git",
+      "ref": "b1b4a11e67d5dae759240b56c2babbbbf1344f73",
+      "committed_at": "2026-12-15T15:31:46Z",
+      "label": "Agensh 1.5 release"
+    },
+    "evidence_levels_applied": [0, 1],
+    "scope": {
+      "read_in_depth": [
+        "skills/library (worker, tester, ci_gate, peer_review, token_budget, adaptive_n_agent, watchdogs)",
+        "core/board-service, core/agent adapters, core/proxy, core/docker/bootstrap",
+        "core/tools/gen_compose_prod.py",
+        "tasks/software_project_example",
+        "README.md, REPRODUCE.md, the paper (arXiv 2609.26781 v1), the Agensh 1.5 blog, GitHub issue #44"
+      ],
+      "not_read": [
+        "Scoring and launcher code under tasks/programbench and tasks/deepswe",
+        "core/mini-router and secret-service internals beyond their READMEs",
+        "Trajectory data behind the paper's analysis of emergent roles"
+      ],
+      "executed": false
+    },
+    "prepared_by": "Prepared by AI agents under Plainlets's name: three Claude agents read the code, checked the numbers against the paper and blog, and collected public posts. A second pass re-read the cited posts marked 'two reviewers'. A script checks that every cited line exists and contains the quoted text. Plainlets publishes the entry and answers for it."
+  },
+  "verdict": {
+    "one_line": "Real research code whose benchmark numbers match its sources, but a research harness, not a tool you can point at your own repository today.",
+    "summary": "Agensh runs many coding agents at once and has them divide the work through a shared Git server, a chat server and a notes board. The figures we could check against the paper and the blog are reported correctly. They come from five benchmark tasks that rebuild known programs from their behaviour, and the 1,024-agent headline is one of those tasks, run once. For use on a real repository, the project's own README says the runner is missing, no automated tests exist, and the agents run with their permission prompts switched off.",
+    "use_if": [
+      "You have a dedicated Linux host and an API budget in the thousands of dollars, and you want to reproduce or extend multi-agent benchmark runs.",
+      "You study how many agents coordinate and want a readable, working reference for it."
+    ],
+    "skip_if": [
+      "You want something to run on your own repository this week. The runner for that is not included.",
+      "You are on a laptop, a shared server, or a small token budget.",
+      "You need tested or hardened software, or you will run untrusted code."
+    ]
+  },
+  "purpose": {
+    "built_for": "Measuring how a team's score on a coding benchmark changes as the number of agents grows, on tasks with automatic scoring (ProgramBench and DeepSWE-Hard).",
+    "not_built_for": "Day-to-day work on an existing product repository. The one example for that is an unfinished pack without a runner.",
+    "evidence": [
+      { "kind": "source", "ref": "s-readme", "locator": "Overview and Reproducing the experiments" },
+      { "kind": "source", "ref": "s-reproduce", "locator": "Contents: Part I ProgramBench, Part II DeepSWE-Hard" }
+    ]
+  },
+  "claims": [
+    {
+      "id": "C1",
+      "text": "Agents coordinate 'without a central orchestrator'.",
+      "stated_in": { "kind": "source", "ref": "s-readme", "locator": "Overview" },
+      "made_by": "project",
+      "level": 1,
+      "status": "confirmed-with-caveats",
+      "headline": {
+        "claimed": "No central orchestrator",
+        "found": "Nobody assigns the work. Start, stop, budget, deadlines and testers are all run by central processes."
+      },
+      "finding": "Workers choose their own sub-tasks by posting CLAIM notes on a shared board. A claim is advice: it expires after one hour by default, nothing locks it, and a collision is settled by direct message. The run itself is controlled centrally. A host-side skills runtime drives the timers, watchdogs, testers and token budget, a runner staggers worker start-up, and Gitea, Mattermost, MySQL and the board are single instances. 'No central orchestrator' is accurate for task assignment and misleading if read as 'nothing central'.",
+      "evidence": [
+        { "kind": "code", "path": "skills/library/worker.py", "lines": [106, 106], "expect": "settle it by direct message" },
+        { "kind": "code", "path": "core/board-service/main.py", "lines": [51, 51], "expect": "CLAIM_TTL_SECONDS" },
+        { "kind": "code", "path": "skills/infra/runtime.py", "lines": [1, 1], "expect": "Event loop, timer scheduler" },
+        { "kind": "code", "path": "core/common/wake_schedule.py", "lines": [2, 2], "expect": "wake-up ramp" }
+      ]
+    },
+    {
+      "id": "C2",
+      "text": "Agensh 'scales to 1,024 agents'.",
+      "stated_in": { "kind": "source", "ref": "s-readme", "locator": "Overview, first paragraph" },
+      "made_by": "project",
+      "level": 0,
+      "status": "confirmed-with-caveats",
+      "headline": {
+        "claimed": "Scales to 1,024 agents",
+        "found": "Run on one task (pandoc). The five-task results stop at 128 agents."
+      },
+      "finding": "The paper reports one 1,024-agent run, on pandoc only. Across all five tasks the largest team is 128 agents. On pandoc the pass rate is 33.89% with 1 agent, 50.94% with 128 and 55.06% with 1,024, so 8 times as many agents (128 to 1,024) adds 4.12 percentage points. The paper reports no seeds, error bars or confidence intervals for either result.",
+      "evidence": [
+        { "kind": "source", "ref": "s-paper", "locator": "Section 3.1, Figure 1 and Figure 5, Appendix C" },
+        { "kind": "source", "ref": "s-readme", "locator": "Overview: Pandoc results" }
+      ]
+    },
+    {
+      "id": "C3",
+      "text": "Mean test-pass rate rises from 19.31% with 1 agent to 28.78% with 128 agents, 'approximately 49% relative'.",
+      "stated_in": { "kind": "source", "ref": "s-readme", "locator": "Overview, second paragraph" },
+      "made_by": "project",
+      "level": 0,
+      "status": "confirmed-with-caveats",
+      "headline": {
+        "claimed": "+49% pass rate with 128 agents",
+        "found": "+9.47 points, from 19.31% to 28.78%. About 71% of tests still fail on average."
+      },
+      "finding": "The arithmetic holds: 28.78 divided by 19.31 is 1.49, a gain of 9.47 points. Per task, from 1 to 128 agents: FFmpeg 6.54 to 12.89, gromacs 19.69 to 22.12, pandoc 33.89 to 50.94, PHP-src 10.63 to 12.35, ctags 25.82 to 45.62. Pandoc and ctags supply about 78% of the gain. Eight agents add only 1.37 points over one, and ctags scores lower with 8 agents (18.47) than with 1. In issue #44 the authors confirmed that the 128-agent PHP-src score was cut by a grader timeout and re-ran that checkpoint at 37.66%. The README and paper still show 12.35%. Using the re-run would lift the five-task mean to about 33.8%, by our arithmetic and if nothing else changed. Whether the 1-agent scores had the same grader problem is not stated.",
+      "evidence": [
+        { "kind": "source", "ref": "s-paper", "locator": "Section 3.1, Figure 5, Appendix C" },
+        { "kind": "source", "ref": "s-issue44", "locator": "Maintainer reply: re-run score 37.66%" }
+      ]
+    },
+    {
+      "id": "C4",
+      "text": "In Agensh 1.5, 16 agents for 6 hours beat 1 agent for 96 hours on the cost-performance and time-performance frontier.",
+      "stated_in": { "kind": "source", "ref": "s-readme", "locator": "Agensh 1.5" },
+      "made_by": "project",
+      "level": 0,
+      "status": "unverifiable",
+      "headline": {
+        "claimed": "Teams beat one agent on cost and score",
+        "found": "Not checkable: the single-agent numbers exist only in charts. The team costs $2,140 per task."
+      },
+      "finding": "The design is as described: five tasks, two models, 16 agents for 6 hours against 1 agent for 96 hours, the same number of agent-hours. The blog gives the 16-agent figures in text: Claude Opus 5.5 reaches 75.7% at $2,140 per task after 6 hours, and GPT 6.1 Sol reaches 53.1% at $670. The single-agent points exist only inside charts, and the data behind them is not published, so we could not check the comparison itself. Equal agent-hours is not stated to mean equal tokens. The frontier is built from checkpoints, and the single agent's first checkpoints sit on it. No run counts per cell or error bars are given.",
+      "evidence": [
+        { "kind": "source", "ref": "s-blog15", "locator": "Figures 1 to 3 and the Agensh 1.0 versus 1.5 table" },
+        { "kind": "source", "ref": "s-readme", "locator": "Agensh 1.5 section" }
+      ]
+    },
+    {
+      "id": "C5",
+      "text": "Agensh 1.5 beats 1.0 on DeepSWE-Hard: 43.3% against 33.3% with 8 agents.",
+      "stated_in": { "kind": "source", "ref": "s-blog15", "locator": "Comparing Agensh 1.5 and Agensh 1.0, Figure 4" },
+      "made_by": "project",
+      "level": 0,
+      "status": "inconclusive",
+      "headline": {
+        "claimed": "1.5 beats 1.0 on DeepSWE: 43.3% to 33.3%",
+        "found": "A 10-point gap on 60 attempts each, about 1.1 standard errors. Inconclusive."
+      },
+      "finding": "The setup is 20 tasks, 3 seeds, 1.5 hours, Claude Opus 5.5. 43.3% is 26 of 60 attempts and 33.3% is 20 of 60. Treating attempts as independent, each rate has a standard error of about 6 points and the gap is about 1.1 standard errors of the difference. The 1.0 series is uneven (35.0% with 2 agents, 28.3% with 4), which also points to noise of several points. At 8 agents version 1.5 costs $72.39 per task against $62.99 for 1.0. Per-seed results are not published, so a paired analysis is not possible.",
+      "evidence": [
+        { "kind": "source", "ref": "s-blog15", "locator": "Figure 4 and DeepSWE table" }
+      ]
+    },
+    {
+      "id": "C6",
+      "text": "Agensh supports Copilot, Codex, Claude Code and Pi as underlying single-agent harnesses.",
+      "stated_in": { "kind": "source", "ref": "s-readme", "locator": "News and How it works" },
+      "made_by": "project",
+      "level": 1,
+      "status": "confirmed",
+      "finding": "Each backend is its own command-line agent started behind an adapter in a per-worker container. By default the latest release is installed unless a version is named. The last tested versions are Copilot 1.0.124, Pi 1.8.0, Codex 0.174.0 and Claude Code 2.1.341. Claude Code, Codex and Pi are started with approval prompts turned off (see R2).",
+      "evidence": [
+        { "kind": "code", "path": "core/agent/claude/acp.py", "lines": [68, 68], "expect": "bypassPermissions" },
+        { "kind": "code", "path": "core/agent/codex/config.py", "lines": [42, 49], "expect": "danger-full-access" },
+        { "kind": "code", "path": "core/agent/pi/acp.py", "lines": [26, 26], "expect": "--no-approve" },
+        { "kind": "source", "ref": "s-reproduce", "locator": "Part I, harness versions" }
+      ]
+    },
+    {
+      "id": "C7",
+      "text": "Agents 'verify results and merge progress' as part of the loop.",
+      "stated_in": { "kind": "source", "ref": "s-readme", "locator": "Overview and How it works" },
+      "made_by": "project",
+      "level": 1,
+      "status": "confirmed-with-caveats",
+      "finding": "Verification exists, but most of it is optional or lenient. The independent tester agent is off by default. The CI gate lifts its merge restriction after 60 minutes. The stack sets Gitea's required approvals to 0, and peer review works only through a status check the stack must be configured to require. The board's own evidence check is a deterministic text check and, in its own words, does not execute the claimed tests.",
+      "evidence": [
+        { "kind": "code", "path": "skills/library/tester.py", "lines": [53, 53], "expect": "enabled: bool = False" },
+        { "kind": "code", "path": "skills/library/ci_gate.py", "lines": [33, 33], "expect": "LIFT_AFTER" },
+        { "kind": "code", "path": "core/docker/bootstrap/bootstrap.sh", "lines": [323, 323], "expect": "required_approvals:0" },
+        { "kind": "code", "path": "skills/library/peer_review.py", "lines": [1, 1], "expect": "needs one peer" },
+        { "kind": "code", "path": "core/board-service/verifier.py", "lines": [1, 2], "expect": "does not execute the claimed tests" }
+      ]
+    },
+    {
+      "id": "C8",
+      "text": "'Specialized roles gradually emerge as the team grows.'",
+      "stated_in": { "kind": "source", "ref": "s-readme", "locator": "Overview, second paragraph" },
+      "made_by": "project",
+      "level": 0,
+      "status": "unverifiable",
+      "finding": "This rests on the authors' analysis of agent trajectories in the paper. We did not audit those trajectories, and the trajectory data is not part of what we read.",
+      "evidence": [
+        { "kind": "source", "ref": "s-paper", "locator": "Worker trajectory analysis" }
+      ]
+    },
+    {
+      "id": "C9",
+      "text": "REPRODUCE.md is an 'end-to-end reproduction guide' for the experiments.",
+      "stated_in": { "kind": "source", "ref": "s-readme", "locator": "Reproducing the experiments" },
+      "made_by": "project",
+      "level": 0,
+      "status": "unverifiable",
+      "finding": "The guide exists and gives commands for smoke runs, team runs, single-agent runs and scoring. We did not run it. It holds configuration and commands, not result tables. The results appear only in the paper and the blog, and the 1.5 results are largely in figure alt text.",
+      "evidence": [
+        { "kind": "source", "ref": "s-reproduce", "locator": "Sections 3.9 and 4.6 (reference runs)" }
+      ]
+    }
+  ],
+  "capabilities": [
+    {
+      "id": "K1",
+      "text": "Runs a team of N peer coding agents on one Docker host. Each worker has its own container, its own Gitea and Mattermost identity, and a small router that turns repository and chat events into messages for the agent.",
+      "level": 1,
+      "evidence": [
+        { "kind": "code", "path": "core/README.md", "lines": [3, 6], "expect": "single-agent harness adapters" }
+      ]
+    },
+    {
+      "id": "K2",
+      "text": "Keeps a shared board of typed notes (FACT, OBSERVED, FAIL, PATCH_SUMMARY, CLAIM, SUGGESTION), stored in MySQL and searchable with AND and OR text queries. Entries are capped at 100 characters, or 300 for patch summaries and suggestions.",
+      "level": 1,
+      "evidence": [
+        { "kind": "code", "path": "core/board-service/shared_lessons.py", "lines": [14, 14], "expect": "PATCH_SUMMARY" },
+        { "kind": "code", "path": "core/board-service/shared_lessons.py", "lines": [15, 17], "expect": "MAX_CONTENT_CHARS = 100" },
+        { "kind": "code", "path": "core/board-service/gquery.py", "lines": [2, 2], "expect": "binds tighter" },
+        { "kind": "code", "path": "core/docker/mysql-init/03_board_schema.sql", "lines": [6, 6], "expect": "board_gists" },
+        { "kind": "code", "path": "skills/library/worker.py", "lines": [66, 66], "expect": "capped (100 chars" }
+      ]
+    },
+    {
+      "id": "K3",
+      "text": "Steers a run with event-triggered skills: Python hooks that fire on agent events (session, turn, tool call) or server events (a merge to main, a delivered message, a new board entry).",
+      "level": 1,
+      "evidence": [
+        { "kind": "code", "path": "skills/README.md", "lines": [9, 11], "expect": "event triggers" }
+      ]
+    },
+    {
+      "id": "K4",
+      "text": "Enforces a token budget in two places. The budget skill asks the runner to stop, and the model proxy refuses requests with HTTP 429 once the budget is spent.",
+      "level": 1,
+      "evidence": [
+        { "kind": "code", "path": "skills/library/token_budget.py", "lines": [71, 71], "expect": "request_stop" },
+        { "kind": "code", "path": "core/proxy/model_proxy.py", "lines": [926, 926], "expect": "budget_exhausted" }
+      ]
+    },
+    {
+      "id": "K5",
+      "text": "Can run independent tester agents in their own containers. They write a growing test suite and release it to the workers. This is off by default.",
+      "level": 1,
+      "evidence": [
+        { "kind": "code", "path": "skills/library/tester.py", "lines": [53, 53], "expect": "enabled: bool = False" },
+        { "kind": "code", "path": "skills/library/tester.py", "lines": [332, 332], "expect": "implementation is not available to you" }
+      ]
+    },
+    {
+      "id": "K6",
+      "text": "Ships runners and scoring for two benchmarks, ProgramBench and DeepSWE-Hard.",
+      "level": 0,
+      "evidence": [
+        { "kind": "source", "ref": "s-reproduce", "locator": "Part I and Part II" }
+      ]
+    }
+  ],
+  "limitations": [
+    {
+      "id": "L1",
+      "text": "No runner for a real repository. The software project example has a skill pack of about 1,000 lines but, in its own README's words, 'no runner for it in this repository'. A user would have to write one.",
+      "level": 1,
+      "evidence": [
+        { "kind": "code", "path": "tasks/software_project_example/README.md", "lines": [49, 49], "expect": "no runner" }
+      ]
+    },
+    {
+      "id": "L2",
+      "text": "No automated tests. We found no test files in the tracked tree. The one CI workflow checks syntax and types, shell parsing, a TypeScript build and that generated files render identically, which does not exercise behaviour.",
+      "level": 1,
+      "evidence": [
+        { "kind": "absence", "search": "git ls-files at the reviewed revision, matching (^|/)(tests?|test_[^/]*|[^/]*_test)\\b", "result": "no matches" },
+        { "kind": "code", "path": ".github/workflows/ci.yml", "lines": [82, 82], "expect": "py_compile" }
+      ]
+    },
+    {
+      "id": "L3",
+      "text": "Claims on work are advisory, so two agents can do the same work. The only enforcement is an optional checker that stops a duplicating worker, and the ProgramBench pack leaves it off.",
+      "level": 1,
+      "evidence": [
+        { "kind": "code", "path": "skills/library/worker.py", "lines": [106, 106], "expect": "a collision" },
+        { "kind": "code", "path": "tasks/programbench/skill_pack.py", "lines": [154, 156], "expect": "register_adaptive_n_agent(config, enabled=False)" }
+      ]
+    },
+    {
+      "id": "L4",
+      "text": "Not built for laptops or shared machines. It needs Linux with systemd and cgroup v2, Docker, and passwordless sudo, and it installs a memory slice capped at 80% of RAM with no swap.",
+      "level": 1,
+      "evidence": [
+        { "kind": "code", "path": "REPRODUCE.md", "lines": [60, 67], "expect": "Passwordless" }
+      ]
+    },
+    {
+      "id": "L5",
+      "text": "Little visible development history. GitHub shows one commit and one contributor, because the history was squashed to a release commit.",
+      "level": 0,
+      "evidence": [
+        { "kind": "source", "ref": "s-gh-meta", "locator": "Commits and contributors, read 2026-12-25" }
+      ]
+    },
+    {
+      "id": "L6",
+      "text": "No evidence on ordinary product work. Every result we found is on benchmarks that rebuild or fix known software with automatic tests. We found none on an existing codebase with vague requirements.",
+      "level": 0,
+      "evidence": [
+        { "kind": "absence", "search": "README, paper, 1.5 blog and REPRODUCE.md, read for any result outside ProgramBench or DeepSWE-Hard", "result": "none found" }
+      ]
+    }
+  ],
+  "requirements": {
+    "platform": ["Linux with systemd and cgroup v2"],
+    "software": ["Docker Engine and Docker Compose v2", "Python 3.11.4 or later", "bash, make, git, curl, jq, envsubst, flock and uv"],
+    "access": ["Passwordless sudo", "A model gateway and API credentials for whichever backend agent you choose"],
+    "capacity": [
+      "The repository states no minimum CPU, RAM or disk.",
+      "Per-worker memory limits default to 64 GB. These are limits, not reservations. The DeepSWE runner defaults to 8 GiB per worker.",
+      "The installed host slice is capped at 80% of RAM with no swap."
+    ],
+    "cost": ["The authors' figure for one 6-hour run with 16 Claude Opus 5.5 agents is about $2,140 per task."],
+    "evidence": [
+      { "kind": "code", "path": "REPRODUCE.md", "lines": [60, 67], "expect": "Passwordless" },
+      { "kind": "source", "ref": "s-blog15", "locator": "Comparing Agensh 1.5 and Agensh 1.0" }
+    ]
+  },
+  "risks": [
+    {
+      "id": "R1",
+      "kind": "security",
+      "severity": "high",
+      "text": "By default the Actions runner that runs CI jobs mounts the host's Docker socket. A job that can reach it can control the host's Docker daemon. The README tells you to supply a separate daemon instead.",
+      "applies_when": "You turn on the CI gate, which starts the Actions runner. The default stack profile leaves the runner off.",
+      "evidence": [
+        { "kind": "code", "path": "core/tools/gen_compose_prod.py", "lines": [545, 545], "expect": "docker.sock" },
+        { "kind": "code", "path": "core/tools/gen_compose_prod.py", "lines": [48, 48], "expect": "act_runner=False" }
+      ]
+    },
+    {
+      "id": "R2",
+      "kind": "security",
+      "severity": "medium",
+      "text": "Agent permission prompts are off. Claude Code runs in bypassPermissions mode, and Codex runs with approvals set to never and a sandbox mode of danger-full-access. Isolation comes from Docker, a non-root user and the network mode.",
+      "applies_when": "The agents handle untrusted code or text.",
+      "evidence": [
+        { "kind": "code", "path": "core/agent/claude/acp.py", "lines": [68, 68], "expect": "bypassPermissions" },
+        { "kind": "code", "path": "core/agent/codex/config.py", "lines": [42, 49], "expect": "danger-full-access" }
+      ]
+    },
+    {
+      "id": "R3",
+      "kind": "security",
+      "severity": "medium",
+      "text": "The egress allowlist filters by host name on ports 80 and 443, with built-in package registries added, and does no TLS inspection. We did not find a check that the resolved address matches the name. That is not proof that none exists elsewhere.",
+      "applies_when": "You run in allowlist network mode.",
+      "evidence": [
+        { "kind": "code", "path": "core/proxy/egress_filter.py", "lines": [14, 20], "expect": "REGISTRIES" },
+        { "kind": "code", "path": "core/tools/gen_compose_prod.py", "lines": [27, 27], "expect": "NETWORK_MODES" }
+      ]
+    },
+    {
+      "id": "R4",
+      "kind": "security",
+      "severity": "low",
+      "text": "The board does not authenticate each worker. A member's identity is the caller's word within the private service network.",
+      "applies_when": "Anything untrusted can reach the service network.",
+      "evidence": [
+        { "kind": "code", "path": "core/board-service/main.py", "lines": [204, 204], "expect": "caller's word" }
+      ]
+    },
+    {
+      "id": "R5",
+      "kind": "security",
+      "severity": "low",
+      "text": "Each worker's Gitea token is written in plain text to a git credentials file inside its container.",
+      "applies_when": "An agent or a tool in the container leaks files.",
+      "evidence": [
+        { "kind": "code", "path": "core/agent/entrypoint.sh", "lines": [69, 69], "expect": "GITEA_TOKEN" }
+      ]
+    },
+    {
+      "id": "R6",
+      "kind": "cost",
+      "severity": "high",
+      "text": "Runs are expensive. The authors' own figure is about $2,140 per task for 16 Claude Opus 5.5 agents over 6 hours. The budget skill warns at 90% and the proxy refuses requests at the limit, but nothing sets a budget for you.",
+      "applies_when": "You reproduce the headline experiments.",
+      "evidence": [
+        { "kind": "source", "ref": "s-blog15", "locator": "Comparing Agensh 1.5 and Agensh 1.0" },
+        { "kind": "code", "path": "core/proxy/model_proxy.py", "lines": [926, 926], "expect": "budget_exhausted" }
+      ]
+    }
+  ],
+  "hype_gap": {
+    "summary": "In our sample of seven public posts that state a number, none contradicted a figure we could find. Three repeated the project's figures correctly, two dropped the scope of a benchmark result or stated it as a general rule, and two could not be checked. The larger gap is in the source claims: the headline scale result is one task run once, the cost comparison cannot be checked from published text, and the DeepSWE improvement sits within noise.",
+    "omitted_context": [
+      "The 1,024-agent result is one task (pandoc), run once. The five-task results stop at 128 agents.",
+      "A mean pass rate of 28.78% means about 71% of tests still fail on average.",
+      "ProgramBench asks agents to rebuild known programs from their behaviour, with no Internet. It is not product work on an existing codebase.",
+      "One 6-hour, 16-agent Opus run costs about $2,140 per task by the authors' figure.",
+      "No error bars, seed counts or confidence intervals are reported for the ProgramBench results.",
+      "All results are self-reported by the authors. We found no independent reproduction."
+    ],
+    "sample": {
+      "method": "We searched X for 'Agensh' (Latest and Top) on 2026-12-25 and kept public posts that state a number. Three LinkedIn posts were seen but have no permalink, so they are not counted. The sample is not random, and reach is small to moderate (the largest is 13.4k views). We classify claims, not people, and do not name individuals in the text.",
+      "posts": [
+        {
+          "platform": "x",
+          "url": "https://x.com/omarsar0/status/2133599358574809354",
+          "date": "2026-12-17",
+          "author_type": "public-figure",
+          "excerpt": "at the same 96 agent-hours, a team of 16 agents beats a single agent on both cost and test-pass rate.",
+          "reach": "13.4k views",
+          "reading": "accurate",
+          "note": "Faithful to the 1.5 blog and scoped to five named tasks. It also repeats 'no central orchestrator' without the caveat in C1.",
+          "checked": "two-reviewers"
+        },
+        {
+          "platform": "x",
+          "url": "https://x.com/aigclink/status/2104917178885816743",
+          "date": "2026-09-29",
+          "author_type": "individual",
+          "excerpt": "128 AIs broke through the progress in half an hour, something a single AI couldn't reach in two hours.",
+          "reach": "23.6k views",
+          "reading": "missing-context",
+          "note": "Names no benchmark or task. We could not match 'half an hour' to a figure in the sources.",
+          "checked": "one-reviewer"
+        },
+        {
+          "platform": "x",
+          "url": "https://x.com/Ryrenz/status/2134675194388033748",
+          "date": "2026-12-20",
+          "author_type": "individual",
+          "excerpt": "On the Pandoc benchmark, the pass rate rose from 34% with 1 agent to 55% with 1024",
+          "translated": true,
+          "reach": "410 views",
+          "reading": "accurate",
+          "note": "Names the task. Leaves out the 128-agent step and the five-task mean.",
+          "checked": "two-reviewers"
+        },
+        {
+          "platform": "x",
+          "url": "https://x.com/GPPY666/status/2134217274546348265",
+          "date": "2026-12-19",
+          "author_type": "individual",
+          "excerpt": "pandoc pass rate rose from 33.89% with 1 agent to 55.06% with 1024, and 50.94% with 128",
+          "translated": true,
+          "reach": "under 100 views",
+          "reading": "accurate",
+          "note": "Figures match the paper and the task is named. Does not say what the benchmark measures. Excerpt translated from Chinese by us.",
+          "checked": "one-reviewer"
+        },
+        {
+          "platform": "x",
+          "url": "https://x.com/SpawnFarmCTO/status/2136182742781960484",
+          "date": "2026-12-24",
+          "author_type": "organization",
+          "excerpt": "Microsoft Research just showed it can cost 43% less than running one.",
+          "reach": "27 views",
+          "reading": "unverifiable",
+          "note": "The single-agent cost it compares with appears only in a chart (see C4).",
+          "checked": "one-reviewer"
+        },
+        {
+          "platform": "x",
+          "url": "https://x.com/TitanandAi/status/2136135550721794525",
+          "date": "2026-12-24",
+          "author_type": "individual",
+          "excerpt": "One long coding agent session can actually burn more money than 16 agents working at once.",
+          "reach": "under 100 views",
+          "reading": "missing-context",
+          "note": "Stated as a general rule. The source result covers five benchmark tasks and depends on model and budget (C4).",
+          "checked": "one-reviewer"
+        },
+        {
+          "platform": "x",
+          "url": "https://x.com/tofuuuuh/status/2134445174218523072",
+          "date": "2026-12-20",
+          "author_type": "individual",
+          "excerpt": "four agents on microsoft's agensh scored 55.4 vs 53.2 for one agent across 50 sites. the testers say a gap that small can be chance",
+          "reach": "16 views",
+          "reading": "unverifiable",
+          "note": "The only independent test result we found. The setup and data are not in the post, so we cannot check it. Its cautious reading matches C5.",
+          "checked": "two-reviewers"
+        }
+      ]
+    }
+  },
+  "alternatives": [],
+  "sources": [
+    { "id": "s-readme", "label": "README", "type": "repo-file", "title": "Agensh README at the reviewed revision", "path": "README.md", "accessed": "2026-12-25" },
+    { "id": "s-reproduce", "label": "REPRODUCE", "type": "repo-file", "title": "Reproduction guide at the reviewed revision", "path": "REPRODUCE.md", "accessed": "2026-12-25" },
+    { "id": "s-paper", "label": "Paper", "type": "paper", "title": "Agensh: Scaling Organizational Intelligence to 1,024 Agents (arXiv 2609.26781, version 1)", "url": "https://arxiv.org/abs/2609.26781", "accessed": "2026-12-25", "note": "The PDF also ships in the repository as agensh.pdf. It does not cover Agensh 1.5, GPT 6.1 Sol, cost or DeepSWE." },
+    { "id": "s-blog15", "label": "Blog 1.5", "type": "vendor-blog", "title": "Agensh 1.5: Advancing the Cost-Performance Pareto Frontier with Multi-Agent Intelligence", "url": "https://agens-harness.github.io/project/v1-5/", "accessed": "2026-12-25", "note": "The source for every Agensh 1.5 number. Several appear only in figure alt text." },
+    { "id": "s-issue44", "label": "Issue #44", "type": "issue", "title": "PHP-src (128 agents): Figure 6 at 120 min vs. final score in Figure 5", "url": "https://github.com/microsoft/Agensh/issues/44", "accessed": "2026-12-25" },
+    { "id": "s-gh-meta", "label": "GitHub", "type": "repo-metadata", "title": "Repository page and API metadata: stars, forks, commits, contributors", "url": "https://github.com/microsoft/agensh", "accessed": "2026-12-25", "note": "At reading time: 2,088 stars, 264 forks, 1 commit, 1 contributor." }
+  ],
+  "not_verified": [
+    "Whether any benchmark result reproduces. We did not run anything, so no claim here is at evidence level 2.",
+    "The single-agent half of every cost and score comparison in Agensh 1.5. It exists only in charts.",
+    "Whether the grader timeout in issue #44 also affected the 1-agent scores or other tasks.",
+    "The authors' analysis of emergent roles and its trajectory data.",
+    "Behaviour at runtime: scheduling, container isolation and egress filtering as they actually behave.",
+    "The Copilot backend's permission settings. We did not find them in the code we read.",
+    "Anything on a branch or revision other than the one named above."
+  ],
+  "changelog": [
+    { "version": 1, "date": "2026-12-25", "kind": "first-review", "summary": "First review. Source read at revision b1b4a11, plus the paper, the 1.5 blog, issue #44 and seven public posts." }
+  ]
+}

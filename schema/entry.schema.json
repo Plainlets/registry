@@ -1,0 +1,287 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://plainlets.invalid/schema/entry.schema.json",
+  "title": "Plainlets entry",
+  "description": "One review of one piece of AI software, pinned to one revision. Every finding carries its evidence. There is no numeric score by design.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "id", "name", "kind", "subject", "review", "verdict", "purpose", "claims", "capabilities", "limitations", "requirements", "risks", "hype_gap", "alternatives", "sources", "not_verified", "changelog"],
+  "properties": {
+    "schema_version": { "const": "1.0", "description": "Version of this schema. Changes that remove or rename a field bump the major number." },
+    "id": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$", "description": "Stable slug. Never reused for a different subject." },
+    "name": { "type": "string", "minLength": 1, "description": "The name the project uses for itself." },
+    "kind": { "$ref": "#/$defs/kind" },
+
+    "subject": {
+      "description": "What was reviewed, described in plain words. Not the vendor's tagline.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["summary", "homepage", "repository", "license", "owner"],
+      "properties": {
+        "summary": { "type": "string", "description": "One or two sentences. Says what it is and does, with no adjectives the code cannot back." },
+        "vendor_tagline": { "type": "string", "description": "The project's own one-line description, quoted, for comparison with ours." },
+        "homepage": { "type": "string", "format": "uri" },
+        "repository": {
+          "type": "object", "additionalProperties": false, "required": ["url", "host"],
+          "properties": { "url": { "type": "string", "format": "uri" }, "host": { "enum": ["github", "gitlab", "other"] } }
+        },
+        "license": { "type": "string", "description": "SPDX identifier if known." },
+        "owner": {
+          "type": "object", "additionalProperties": false, "required": ["name", "type"],
+          "properties": { "name": { "type": "string" }, "type": { "enum": ["organization", "individual"] } }
+        },
+        "languages": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+
+    "review": {
+      "description": "Who looked, at what, how deeply, and when.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["status", "version", "reviewed_at", "subject_revision", "evidence_levels_applied", "scope", "prepared_by"],
+      "properties": {
+        "status": { "enum": ["draft", "published", "stale", "withdrawn"] },
+        "version": { "type": "integer", "minimum": 1, "description": "Increments with every published change to the findings." },
+        "reviewed_at": { "type": "string", "format": "date" },
+        "subject_revision": {
+          "description": "The exact thing reviewed. Code citations are built from this, so they cannot point at a different revision.",
+          "type": "object", "additionalProperties": false, "required": ["type", "ref", "committed_at"],
+          "properties": {
+            "type": { "enum": ["git"] },
+            "ref": { "type": "string", "pattern": "^[0-9a-f]{40}$", "description": "Full commit SHA." },
+            "committed_at": { "type": "string", "format": "date-time" },
+            "label": { "type": "string", "description": "Human name of the revision, such as a release tag or commit subject." }
+          }
+        },
+        "evidence_levels_applied": {
+          "type": "array", "uniqueItems": true, "items": { "enum": [0, 1, 2] },
+          "description": "Levels applied somewhere in this review. 0 documents read. 1 source read at the pinned revision. 2 executed by us."
+        },
+        "scope": {
+          "type": "object", "additionalProperties": false, "required": ["read_in_depth", "not_read", "executed"],
+          "properties": {
+            "read_in_depth": { "type": "array", "items": { "type": "string" } },
+            "not_read": { "type": "array", "items": { "type": "string" } },
+            "executed": { "type": "boolean", "description": "True only if we ran the software and recorded inputs and outputs." }
+          }
+        },
+        "prepared_by": { "type": "string", "description": "Plain statement of who or what produced the draft." },
+        "verification": {
+          "description": "Written by scripts/verify-source.mjs, never by hand. Proves that each cited code line exists at the pinned revision and contains the quoted text. It does not prove our reading of the code is right.",
+          "type": "object", "additionalProperties": false,
+          "required": ["tool", "revision", "verified_at", "code_citations", "code_citations_verified", "fingerprint"],
+          "properties": {
+            "tool": { "type": "string" },
+            "revision": { "type": "string", "pattern": "^[0-9a-f]{40}$" },
+            "verified_at": { "type": "string", "format": "date" },
+            "code_citations": { "type": "integer", "minimum": 0 },
+            "code_citations_verified": { "type": "integer", "minimum": 0 },
+            "fingerprint": { "type": "string", "description": "Hash of every code citation. A change to any citation invalidates the record." }
+          }
+        }
+      }
+    },
+
+    "verdict": {
+      "type": "object", "additionalProperties": false,
+      "required": ["one_line", "summary", "use_if", "skip_if"],
+      "properties": {
+        "one_line": { "type": "string", "description": "What a reader should take away, in one sentence." },
+        "summary": { "type": "string" },
+        "use_if": { "type": "array", "minItems": 1, "items": { "type": "string" } },
+        "skip_if": { "type": "array", "minItems": 1, "items": { "type": "string" } }
+      }
+    },
+
+    "purpose": {
+      "type": "object", "additionalProperties": false, "required": ["built_for", "evidence"],
+      "properties": {
+        "built_for": { "type": "string", "description": "What the code and its own evaluations show it was built to do." },
+        "not_built_for": { "type": "string" },
+        "evidence": { "$ref": "#/$defs/evidenceList" }
+      }
+    },
+
+    "claims": {
+      "description": "Statements the project or its promoters make, each checked. The core of an entry.",
+      "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/claim" }
+    },
+    "capabilities": {
+      "description": "What the code verifiably does.",
+      "type": "array", "items": { "$ref": "#/$defs/finding" }
+    },
+    "limitations": {
+      "description": "What it does not do, or does not do out of the box. Absences are cited as searches.",
+      "type": "array", "items": { "$ref": "#/$defs/finding" }
+    },
+
+    "requirements": {
+      "type": "object", "additionalProperties": false, "required": ["platform", "software", "access", "capacity", "cost"],
+      "properties": {
+        "platform": { "type": "array", "items": { "type": "string" } },
+        "software": { "type": "array", "items": { "type": "string" } },
+        "access": { "type": "array", "items": { "type": "string" } },
+        "capacity": { "type": "array", "items": { "type": "string" } },
+        "cost": { "type": "array", "items": { "type": "string" } },
+        "evidence": { "$ref": "#/$defs/evidenceList" }
+      }
+    },
+
+    "risks": {
+      "type": "array",
+      "items": {
+        "type": "object", "additionalProperties": false, "required": ["id", "kind", "severity", "text", "evidence"],
+        "properties": {
+          "id": { "type": "string", "pattern": "^R[0-9]+$" },
+          "kind": { "enum": ["security", "operations", "cost", "maintenance", "legal"] },
+          "severity": { "enum": ["info", "low", "medium", "high"] },
+          "text": { "type": "string" },
+          "applies_when": { "type": "string", "description": "Condition under which the risk is real. Severity is judged for that condition." },
+          "evidence": { "$ref": "#/$defs/evidenceList" }
+        }
+      }
+    },
+
+    "hype_gap": {
+      "description": "How the thing is presented in public compared with what the evidence supports.",
+      "type": "object", "additionalProperties": false, "required": ["summary", "omitted_context", "sample"],
+      "properties": {
+        "summary": { "type": "string" },
+        "omitted_context": { "type": "array", "items": { "type": "string" }, "description": "Facts the headline claims leave out." },
+        "sample": {
+          "type": "object", "additionalProperties": false, "required": ["method", "posts"],
+          "properties": {
+            "method": { "type": "string", "description": "How posts were found and kept. Samples are never presented as random unless they are." },
+            "posts": {
+              "type": "array",
+              "items": {
+                "type": "object", "additionalProperties": false, "required": ["platform", "url", "date", "excerpt", "reading", "note", "checked"],
+                "properties": {
+                  "platform": { "enum": ["x", "linkedin", "instagram", "hacker-news", "reddit", "blog", "other"] },
+                  "url": { "type": "string", "format": "uri" },
+                  "date": { "type": "string", "format": "date" },
+                  "author_type": { "enum": ["organization", "public-figure", "individual"], "description": "Individuals are not named in the text." },
+                  "excerpt": { "type": "string", "description": "At most 25 words, verbatim, or marked as translated." },
+                  "translated": { "type": "boolean" },
+                  "reach": { "type": "string", "description": "Views as shown when read. A snapshot." },
+                  "reading": { "enum": ["accurate", "missing-context", "overstated", "false", "unverifiable"] },
+                  "note": { "type": "string" },
+                  "checked": { "enum": ["two-reviewers", "one-reviewer"] }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+
+    "alternatives": {
+      "description": "Only things Plainlets has reviewed or can name with a source. Empty is allowed and shown as empty.",
+      "type": "array",
+      "items": {
+        "type": "object", "additionalProperties": false, "required": ["name", "relation", "note"],
+        "properties": {
+          "name": { "type": "string" },
+          "entry_id": { "type": "string", "description": "Set when Plainlets has reviewed it." },
+          "url": { "type": "string", "format": "uri" },
+          "relation": { "enum": ["same-purpose", "narrower", "broader", "different-approach"] },
+          "note": { "type": "string" }
+        }
+      }
+    },
+
+    "sources": {
+      "type": "array", "minItems": 1,
+      "items": {
+        "type": "object", "additionalProperties": false, "required": ["id", "label", "type", "title", "accessed"],
+        "properties": {
+          "id": { "type": "string", "pattern": "^s-[a-z0-9-]+$" },
+          "label": { "type": "string", "description": "Short name used in citation chips." },
+          "type": { "enum": ["repo-file", "paper", "vendor-blog", "issue", "repo-metadata", "third-party", "social"] },
+          "title": { "type": "string" },
+          "url": { "type": "string", "format": "uri", "description": "Required unless type is repo-file." },
+          "path": { "type": "string", "description": "For repo-file: path inside the pinned revision." },
+          "accessed": { "type": "string", "format": "date" },
+          "note": { "type": "string" }
+        }
+      }
+    },
+
+    "not_verified": { "type": "array", "items": { "type": "string" }, "description": "Things a reader might assume we checked and we did not." },
+
+    "changelog": {
+      "type": "array", "minItems": 1,
+      "items": {
+        "type": "object", "additionalProperties": false, "required": ["version", "date", "kind", "summary"],
+        "properties": {
+          "version": { "type": "integer", "minimum": 1 },
+          "date": { "type": "string", "format": "date" },
+          "kind": { "enum": ["first-review", "update", "correction"] },
+          "summary": { "type": "string" }
+        }
+      }
+    }
+  },
+
+  "$defs": {
+    "kind": { "enum": ["harness", "agent", "framework", "skill", "mcp-server", "tool", "library", "model", "other"] },
+    "status": {
+      "description": "How a claim fared against the evidence. Defined on the Method page.",
+      "enum": ["confirmed", "confirmed-with-caveats", "inconclusive", "unverifiable", "not-supported", "contradicted"]
+    },
+    "evidenceList": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/evidence" } },
+    "evidence": {
+      "oneOf": [
+        {
+          "description": "A line range in the pinned revision. The URL is built by the site from review.subject_revision.",
+          "type": "object", "additionalProperties": false, "required": ["kind", "path", "lines"],
+          "properties": {
+            "kind": { "const": "code" },
+            "path": { "type": "string" },
+            "lines": { "type": "array", "minItems": 2, "maxItems": 2, "items": { "type": "integer", "minimum": 1 } },
+            "expect": { "type": "string", "description": "Text that must appear within the lines. verify-source fails if it does not." },
+            "note": { "type": "string" }
+          }
+        },
+        {
+          "description": "A listed source plus where in it to look.",
+          "type": "object", "additionalProperties": false, "required": ["kind", "ref", "locator"],
+          "properties": { "kind": { "const": "source" }, "ref": { "type": "string", "pattern": "^s-[a-z0-9-]+$" }, "locator": { "type": "string" } }
+        },
+        {
+          "description": "Evidence that something is absent: the exact search and what it returned.",
+          "type": "object", "additionalProperties": false, "required": ["kind", "search", "result"],
+          "properties": { "kind": { "const": "absence" }, "search": { "type": "string" }, "result": { "type": "string" } }
+        }
+      ]
+    },
+    "claim": {
+      "type": "object", "additionalProperties": false,
+      "required": ["id", "text", "stated_in", "made_by", "level", "status", "finding", "evidence"],
+      "properties": {
+        "id": { "type": "string", "pattern": "^C[0-9]+$" },
+        "text": { "type": "string", "description": "The claim as stated, quoted where possible." },
+        "stated_in": { "$ref": "#/$defs/evidence/oneOf/1", "description": "Where the claim is made." },
+        "made_by": { "enum": ["project", "third-party", "promoters"] },
+        "level": { "enum": [0, 1, 2], "description": "Deepest evidence level applied to this claim." },
+        "status": { "$ref": "#/$defs/status" },
+        "headline": {
+          "type": "object", "additionalProperties": false, "required": ["claimed", "found"],
+          "description": "Two short lines for the registry's claimed-versus-found strip.",
+          "properties": { "claimed": { "type": "string", "maxLength": 80 }, "found": { "type": "string", "maxLength": 140 } }
+        },
+        "finding": { "type": "string" },
+        "evidence": { "$ref": "#/$defs/evidenceList" }
+      }
+    },
+    "finding": {
+      "type": "object", "additionalProperties": false, "required": ["id", "text", "level", "evidence"],
+      "properties": {
+        "id": { "type": "string", "pattern": "^[KL][0-9]+$", "description": "K for capabilities, L for limitations." },
+        "text": { "type": "string" },
+        "level": { "enum": [0, 1, 2] },
+        "evidence": { "$ref": "#/$defs/evidenceList" }
+      }
+    }
+  }
+}
