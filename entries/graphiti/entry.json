@@ -1,0 +1,1643 @@
+{
+  "schema_version": "1.0",
+  "id": "graphiti",
+  "name": "Graphiti",
+  "kind": "library",
+  "subject": {
+    "summary": "A Python library (graphiti-core) that turns messages, text and JSON into a graph of entities and time-stamped facts in a graph database, and searches that graph. It calls a language model to build the graph. The repository also holds a reference MCP server and a reference REST server.",
+    "vendor_tagline": "A Framework for Building Temporal Knowledge Graphs",
+    "homepage": "https://help.getzep.com/graphiti/graphiti/overview",
+    "repository": {
+      "url": "https://github.com/getzep/graphiti",
+      "host": "github"
+    },
+    "license": "Apache-2.0",
+    "owner": {
+      "name": "Zep Software, Inc.",
+      "type": "organization"
+    },
+    "languages": [
+      "Python"
+    ]
+  },
+  "review": {
+    "status": "draft",
+    "version": 1,
+    "reviewed_at": "2026-12-26",
+    "subject_revision": {
+      "type": "git",
+      "ref": "6a2a9daa06ea75c8e6f3aec362aba04273db78a9",
+      "committed_at": "2026-12-25T07:22:15+00:00",
+      "label": "main@6a2a9daa06ea"
+    },
+    "evidence_levels_applied": [
+      0,
+      1
+    ],
+    "scope": {
+      "read_in_depth": [
+        "README.md: introduction through the reference server notes, installation, and telemetry",
+        "pyproject.toml lines 1-50, the LICENSE header, the opening of Zep-CLA.md, SECURITY.md scope",
+        "graphiti_core/telemetry/telemetry.py",
+        "Cited ranges of graphiti_core: graphiti.py, edges.py, nodes.py, search/, drivers, edge and node maintenance, extraction prompts",
+        "Cited ranges of mcp_server and server: database and reranker factories, tool and route definitions, compose and Dockerfile port settings",
+        "Temporal invalidation in edge_operations.py, default search filters, the community rebuild call and the ingestion guidance in the add_episode docstring"
+      ],
+      "not_read": [
+        "tests/ and examples/",
+        "graphiti_core/ingestion (concurrent ingestion), namespaces, and most model client and embedder implementations",
+        "Most prompt text and the database-specific query modules",
+        "README sections on model provider configuration and concurrent ingestion",
+        "The arXiv paper, Zep documentation and the GitHub issue tracker"
+      ],
+      "executed": false
+    },
+    "prepared_by": "Prepared by Plainlet Agents in an automated pipeline with separate scoping, research and drafting passes. Pending independent adjudication. A script checks that every cited line exists and contains the quoted text. Plainlets publishes the entry and answers for it."
+  },
+  "verdict": {
+    "one_line": "A library for building a searchable graph of time-stamped facts, not a ready-made agent memory product.",
+    "summary": "Graphiti's code largely matches its main descriptions: it builds a graph from episodes, can keep old facts when new ones contradict them, links facts to their sources and offers keyword, vector and graph search. The caveats matter. A language model decides what a fact is and what contradicts it. A contradiction closes a fact only when both facts are dated and one is earlier, and default search can return closed facts beside current ones. Graph traversal is off by default, and direct triplet inserts can skip provenance. You bring the database, models and the whole surrounding service, and the bundled servers have no authentication. Nothing was run, so quality, speed and cost are unmeasured.",
+    "use_if": [
+      "You are building your own Python application, want facts that change over time with links back to their sources, and will filter search results when you need only current facts.",
+      "You can run a graph database (or embedded Relate) and pay for or host the language model and embedder.",
+      "You can build ingestion, tenancy, access control and operations yourself."
+    ],
+    "skip_if": [
+      "You want a finished agent memory product or context service with users, permissions and ingestion built in.",
+      "You want to expose the bundled MCP or REST server to a shared or public network without your own protection in front.",
+      "You cannot send your data to a language model, hosted or self-run."
+    ]
+  },
+  "purpose": {
+    "built_for": "Developers who build graphs of entities and time-stamped facts into their own applications and search them.",
+    "not_built_for": "Use as a standalone agent memory product or a governed enterprise context service. The project points those needs to its commercial product, Zep, which this review did not check.",
+    "evidence": [
+      {
+        "kind": "code",
+        "path": "README.md",
+        "lines": [
+          81,
+          82
+        ],
+        "expect": "ingestion, tenancy, access control, and operations",
+        "note": "You build the surrounding service."
+      },
+      {
+        "kind": "code",
+        "path": "README.md",
+        "lines": [
+          89,
+          90
+        ],
+        "expect": "Neither is an agent memory product",
+        "note": "A framework for building graphs."
+      },
+      {
+        "kind": "code",
+        "path": "README.md",
+        "lines": [
+          106,
+          110
+        ],
+        "expect": "Self-hosted only",
+        "note": "Users, threads, ingestion and hosting are yours."
+      },
+      {
+        "kind": "code",
+        "path": "mcp_server/src/graphiti_mcp_server.py",
+        "lines": [
+          375,
+          376
+        ],
+        "expect": "async def add_memory(",
+        "note": "Reference MCP tool that writes to the graph."
+      },
+      {
+        "kind": "code",
+        "path": "server/graph_service/routers/retrieve.py",
+        "lines": [
+          17,
+          23
+        ],
+        "expect": "@router.post('/search'",
+        "note": "Reference REST search route."
+      },
+      {
+        "kind": "source",
+        "ref": "s-readme",
+        "locator": "Graphiti and Zep; When to choose which"
+      },
+      {
+        "kind": "source",
+        "ref": "s-repo",
+        "locator": "Top-level directories graphiti_core, mcp_server and server at the pinned commit"
+      }
+    ]
+  },
+  "claims": [
+    {
+      "id": "C1",
+      "text": "'Incremental Graph Construction: New data integrates immediately without batch recomputation.'",
+      "stated_in": {
+        "kind": "source",
+        "ref": "s-readme",
+        "locator": "Why Graphiti?, Incremental Graph Construction, lines 131-132"
+      },
+      "made_by": "project",
+      "level": 1,
+      "status": "confirmed-with-caveats",
+      "headline": {
+        "claimed": "New data integrates without batch recomputation",
+        "found": "True for episode ingestion. Community summaries are rebuilt from scratch by a separate call."
+      },
+      "finding": "add_episode handles one episode against the graph that already exists. It reads recent episodes for context, extracts entities and facts, resolves them against what is stored and saves the result, without rebuilding the graph. Communities are the exception. add_episode returns no community updates, and build_communities first removes the existing communities in the named groups and then builds them again. The method guidance also says to add episodes one at a time, awaiting each before the next, and suggests running ingestion in a background queue. Each episode needs language model calls, and we did not measure how soon new data becomes searchable.",
+      "evidence": [
+        {
+          "kind": "code",
+          "path": "README.md",
+          "lines": [
+            131,
+            132
+          ],
+          "expect": "New data integrates immediately without batch recomputation.",
+          "note": "The claim."
+        },
+        {
+          "kind": "code",
+          "path": "graphiti_core/graphiti.py",
+          "lines": [
+            1524,
+            1532
+          ],
+          "expect": "await self.retrieve_episodes(",
+          "note": "Recent episodes are read for context."
+        },
+        {
+          "kind": "code",
+          "path": "graphiti_core/graphiti.py",
+          "lines": [
+            1595,
+            1599
+          ],
+          "expect": "await resolve_extracted_nodes(",
+          "note": "New entities are resolved against stored ones."
+        },
+        {
+          "kind": "code",
+          "path": "graphiti_core/graphiti.py",
+          "lines": [
+            1471,
+            1473
+          ],
+          "expect": "each episode is added sequentially",
+          "note": "Episodes are to be added one at a time."
+        },
+        {
+          "kind": "code",
+          "path": "graphiti_core/graphiti.py",
+          "lines": [
+            1676,
+            1677
+          ],
+          "expect": "communities=[]",
+          "note": "add_episode returns no community updates."
+        },
+        {
+          "kind": "code",
+          "path": "graphiti_core/graphiti.py",
+          "lines": [
+            2015,
+            2016
+          ],
+          "expect": "await remove_communities(driver, group_ids=group_ids)",
+          "note": "build_communities clears before rebuilding."
+        }
+      ]
+    },
+    {
+      "id": "C2",
+      "text": "'Graphiti is a framework for building and querying temporal context graphs for AI agents.'",
+      "stated_in": {
+        "kind": "source",
+        "ref": "s-readme",
+        "locator": "Introduction, line 37"
+      },
+      "made_by": "project",
+      "level": 1,
+      "status": "confirmed",
+      "headline": {
+        "claimed": "A framework for temporal context graphs",
+        "found": "A Python library with ingestion and search over time-stamped facts."
+      },
+      "finding": "The code matches the description. The graphiti_core package is a Python library built around one class, Graphiti, with add_episode to ingest data and search to query it. Facts carry fields for when they became true, stopped being true and were marked out of date. It is a library, not a service or an agent runtime. Building the graph needs a language model and an embedder, and you supply the graph database. The package metadata calls it a temporal graph building library and declares the Apache-2.0 license.",
+      "evidence": [
+        {
+          "kind": "code",
+          "path": "graphiti_core/graphiti.py",
+          "lines": [
+            1388,
+            1388
+          ],
+          "expect": "async def add_episode(",
+          "note": "Building the graph."
+        },
+        {
+          "kind": "code",
+          "path": "graphiti_core/graphiti.py",
+          "lines": [
+            2065,
+            2065
+          ],
+          "expect": "Search the selected graph scopes with hybrid retrieval.",
+          "note": "Querying the graph."
+        },
+        {
+          "kind": "code",
+          "path": "graphiti_core/edges.py",
+          "lines": [
+            91,
+            101
+          ],
+          "expect": "invalid_at: datetime | None",
+          "note": "Time fields on facts."
+        },
+        {
+          "kind": "code",
+          "path": "pyproject.toml",
+          "lines": [
+            2,
+            3
+          ],
+          "expect": "A temporal graph building library"
+        },
+        {
+          "kind": "code",
+          "path": "pyproject.toml",
+          "lines": [
+            11,
+            11
+          ],
+          "expect": "license = \"Apache-2.0\""
+        },
+        {
+          "kind": "source",
+          "ref": "s-license",
+          "locator": "Apache License, Version 2.0, lines 1-2"
+        }
+      ]
+    },
+    {
+      "id": "C3",
+      "text": "'Facts have validity windows. When information changes, old facts are invalidated — not deleted.'",
+      "stated_in": {
+        "kind": "source",
+        "ref": "s-readme",
+        "locator": "Why Graphiti?, Temporal Fact Management"
+      },
+      "made_by": "project",
+      "level": 1,
+      "status": "confirmed-with-caveats",
+      "headline": {
+        "claimed": "Old facts are invalidated, not deleted",
+        "found": "Holds when both facts are dated and one is earlier. Default search still returns old facts."
+      },
+      "finding": "When a new fact contradicts an older one, the code can set invalid_at and expired_at on one of them and save it again rather than delete it. A language model decides which facts contradict each other, so a missed or wrong judgment changes the history. Date comparison then decides which fact is closed, and a contradiction does this only when both facts have a valid_at date and one is strictly earlier than the other. If either date is missing or the two are equal, neither fact is invalidated by the contradiction. Invalidated facts are also not hidden by default. Graphiti.search applies no invalid_at or expired_at filter unless the caller passes SearchFilters, so old and current facts can come back together. Validity windows exist on facts (edges) only: entity nodes have none, and their summaries change as data arrives. Separate delete paths do remove data: remove_episode deletes facts that only that episode supported, and the reference servers expose delete and clear operations, including clear_graph. We did not measure how often any of this happens.",
+      "evidence": [
+        {
+          "kind": "code",
+          "path": "graphiti_core/edges.py",
+          "lines": [
+            84,
+            101
+          ],
+          "expect": "marked the edge as invalidated (transaction time)",
+          "note": "Time fields on a fact."
+        },
+        {
+          "kind": "code",
+          "path": "graphiti_core/graphiti.py",
+          "lines": [
+            1624,
+            1624
+          ],
+          "expect": "entity_edges = resolved_edges + invalidated_edges",
+          "note": "Invalidated facts are saved with the new ones."
+        },
+        {
+          "kind": "code",
+          "path": "graphiti_core/utils/maintenance/edge_operations.py",
+          "lines": [
+            981,
+            983
+          ],
+          "expect": "'dedupe_edges.resolve_edge'",
+          "note": "A language model call judges duplicates and contradictions."
+        },
+        {
+          "kind": "code",
+          "path": "graphiti_core/graphiti.py",
+          "lines": [
+            2402,
+            2404
+          ],
+          "expect": "delete_by_uuids",
+          "note": "Hard deletion in remove_episode."
+        },
+        {
+          "kind": "code",
+          "path": "graphiti_core/utils/maintenance/edge_operations.py",
+          "lines": [
+            788,
+            799
+          ],
+          "expect": "candidate_valid_at_utc > resolved_edge_valid_at_utc",
+          "note": "The new fact is closed only if both are dated and the other starts later."
+        },
+        {
+          "kind": "code",
+          "path": "graphiti_core/utils/maintenance/edge_operations.py",
+          "lines": [
+            812,
+            839
+          ],
+          "expect": "edge_valid_at_utc < resolved_edge_valid_at_utc",
+          "note": "The older fact is marked only if both are dated and it starts earlier."
+        },
+        {
+          "kind": "code",
+          "path": "graphiti_core/search/search_filters.py",
+          "lines": [
+            44,
+            61
+          ],
+          "expect": "expired_at: list[list[DateFilter]] | None = Field(default=None)",
+          "note": "Time filters default to none."
+        },
+        {
+          "kind": "code",
+          "path": "graphiti_core/search/search_filters.py",
+          "lines": [
+            129,
+            174
+          ],
+          "expect": "if filters.expired_at is not None:",
+          "note": "A time condition is added only when supplied."
+        },
+        {
+          "kind": "code",
+          "path": "graphiti_core/search/search.py",
+          "lines": [
+            114,
+            115
+          ],
+          "expect": "search_filter = SearchFilters()",
+          "note": "Search uses an empty filter by default."
+        },
+        {
+          "kind": "code",
+          "path": "mcp_server/src/graphiti_mcp_server.py",
+          "lines": [
+            1003,
+            1004
+          ],
+          "expect": "async def clear_graph(",
+          "note": "The reference MCP server can clear the graph."
+        },
+        {
+          "kind": "absence",
+          "search": "Search for 'invalid_at IS NULL' and 'expired_at IS NULL' conditions in graphiti_core, mcp_server/src and server",
+          "result": "No match."
+        }
+      ]
+    },
+    {
+      "id": "C4",
+      "text": "'Every entity and relationship traces back to the episodes (raw data) that produced it.'",
+      "stated_in": {
+        "kind": "source",
+        "ref": "s-readme",
+        "locator": "Why Graphiti?, Episodes & Provenance"
+      },
+      "made_by": "project",
+      "level": 1,
+      "status": "confirmed-with-caveats",
+      "headline": {
+        "claimed": "Everything traces back to raw data",
+        "found": "Holds for ingested episodes. Direct triplet inserts can have no episode. Raw text can be dropped."
+      },
+      "finding": "For data ingested as episodes the link exists. Facts hold a list of episode IDs, and entities are linked from each episode by MENTIONS relationships, not by a field on the entity. It does not cover every write path. add_triplet takes an optional episode, saves its nodes and facts without MENTIONS links, and the fact can have an empty episode list. With store_raw_episode_content set to False (the default is True), the episode text is saved as an empty string, so the link remains but the raw data does not. remove_episode removes provenance together with the data that only that episode supported.",
+      "evidence": [
+        {
+          "kind": "code",
+          "path": "graphiti_core/edges.py",
+          "lines": [
+            80,
+            83
+          ],
+          "expect": "list of episode ids that reference these entity edges",
+          "note": "Fact to episode."
+        },
+        {
+          "kind": "code",
+          "path": "graphiti_core/models/edges/edge_db_queries.py",
+          "lines": [
+            22,
+            22
+          ],
+          "expect": "MENTIONS",
+          "note": "Episode to entity."
+        },
+        {
+          "kind": "code",
+          "path": "graphiti_core/nodes.py",
+          "lines": [
+            120,
+            125
+          ],
+          "expect": "class EntityNode(Node):",
+          "note": "Entity nodes have no episode field."
+        },
+        {
+          "kind": "code",
+          "path": "graphiti_core/graphiti.py",
+          "lines": [
+            2183,
+            2183
+          ],
+          "expect": "episode: EpisodicNode | None = None",
+          "note": "The episode is optional in add_triplet."
+        },
+        {
+          "kind": "code",
+          "path": "graphiti_core/graphiti.py",
+          "lines": [
+            2334,
+            2334
+          ],
+          "expect": "add_nodes_and_edges_bulk(driver, [], [], nodes, edges",
+          "note": "No episodes or episode links are saved here."
+        },
+        {
+          "kind": "code",
+          "path": "graphiti_core/graphiti.py",
+          "lines": [
+            971,
+            972
+          ],
+          "expect": "ep.content = ''",
+          "note": "Raw text blanked when storage is turned off."
+        }
+      ]
+    },
+    {
+      "id": "C5",
+      "text": "'Define entity and edge types upfront via Pydantic models (prescribed), or let structure emerge from your data (learned).'",
+      "stated_in": {
+        "kind": "source",
+        "ref": "s-readme",
+        "locator": "Why Graphiti?, Prescribed & Learned Ontology"
+      },
+      "made_by": "project",
+      "level": 1,
+      "status": "confirmed-with-caveats",
+      "headline": {
+        "claimed": "Prescribed or learned structure",
+        "found": "Custom types work. No type schema is induced, and strict edge types are bulk-only."
+      },
+      "finding": "add_episode and add_episode_bulk accept Pydantic models for entity types and edge types, plus a map of which edge types may join which entity types. When these are omitted, no schema or new type is built from the data in the paths we read: entities get the generic 'Entity' type, and the language model names each relationship freely as a SCREAMING_SNAKE_CASE string. 'Learned' here means those free-form names. There is also a strict_edge_types setting that restricts relationships to the declared edge types. add_episode_bulk exposes it, but single-episode add_episode does not, so add_episode runs in the non-strict mode, where relationships that match no custom type can still get free-form names.",
+      "evidence": [
+        {
+          "kind": "code",
+          "path": "graphiti_core/prompts/extract_edges.py",
+          "lines": [
+            33,
+            36
+          ],
+          "expect": "SCREAMING_SNAKE_CASE",
+          "note": "The model names relationships."
+        },
+        {
+          "kind": "code",
+          "path": "graphiti_core/prompts/extract_edges.py",
+          "lines": [
+            92,
+            93
+          ],
+          "expect": "derive a `relation_type`",
+          "note": "Fallback when custom types do not match."
+        },
+        {
+          "kind": "code",
+          "path": "graphiti_core/utils/maintenance/node_operations.py",
+          "lines": [
+            172,
+            175
+          ],
+          "expect": "'entity_type_name': 'Entity'",
+          "note": "Generic entity type."
+        },
+        {
+          "kind": "code",
+          "path": "graphiti_core/utils/maintenance/edge_operations.py",
+          "lines": [
+            340,
+            340
+          ],
+          "expect": "name=edge_data.relation_type",
+          "note": "The model output becomes the edge name."
+        },
+        {
+          "kind": "code",
+          "path": "graphiti_core/graphiti.py",
+          "lines": [
+            1388,
+            1407
+          ],
+          "expect": "edge_type_map: dict[tuple[str, str], list[str]] | None = None",
+          "note": "add_episode takes custom types but has no strict_edge_types argument."
+        },
+        {
+          "kind": "code",
+          "path": "graphiti_core/graphiti.py",
+          "lines": [
+            1692,
+            1692
+          ],
+          "expect": "strict_edge_types: bool = False",
+          "note": "add_episode_bulk has the argument, off by default."
+        },
+        {
+          "kind": "absence",
+          "search": "Search for 'strict_edge_types' in the add_episode signature, graphiti_core/graphiti.py lines 1388-1407",
+          "result": "No match."
+        }
+      ]
+    },
+    {
+      "id": "C6",
+      "text": "Hybrid retrieval 'Combines semantic embeddings, keyword (BM25), and graph traversal for low-latency, high-precision queries without reliance on LLM summarization.'",
+      "stated_in": {
+        "kind": "source",
+        "ref": "s-readme",
+        "locator": "Why Graphiti?, Hybrid Retrieval"
+      },
+      "made_by": "project",
+      "level": 1,
+      "status": "confirmed-with-caveats",
+      "headline": {
+        "claimed": "Embeddings, keyword and graph search, no LLM summaries",
+        "found": "All three exist; graph traversal is off by default. No summarizing model in the search path."
+      },
+      "finding": "The three methods exist: keyword search on the database's fulltext index, vector similarity, and breadth-first graph traversal. By default, search uses keyword and vector only; traversal runs when you pass starting nodes or name it in search_methods. We searched graphiti_core/search for 'llm' and found one match, in a helper that formats results for a later model prompt, so no model summarizes during search. A model is still involved in two places: the query is embedded unless you pass a vector, and the optional cross_encoder reranker sends passages to a model, which for the default client is one chat completion per passage. The default rank fusion reranker calls none. We did not test the latency or precision wording, or how each database scores keyword matches.",
+      "evidence": [
+        {
+          "kind": "code",
+          "path": "graphiti_core/search/search_config.py",
+          "lines": [
+            42,
+            45
+          ],
+          "expect": "bfs = 'breadth_first_search'",
+          "note": "The three search methods."
+        },
+        {
+          "kind": "code",
+          "path": "graphiti_core/search/search.py",
+          "lines": [
+            151,
+            151
+          ],
+          "expect": "embedder.create",
+          "note": "The query is embedded."
+        },
+        {
+          "kind": "code",
+          "path": "graphiti_core/search/search.py",
+          "lines": [
+            305,
+            305
+          ],
+          "expect": "bfs_origin_node_uuids is not None",
+          "note": "Traversal needs starting nodes here."
+        },
+        {
+          "kind": "code",
+          "path": "graphiti_core/search/search.py",
+          "lines": [
+            374,
+            377
+          ],
+          "expect": "rrf(search_result_uuids",
+          "note": "Default fusion without a model call."
+        },
+        {
+          "kind": "code",
+          "path": "graphiti_core/search/search.py",
+          "lines": [
+            408,
+            408
+          ],
+          "expect": "cross_encoder.rank",
+          "note": "Optional model reranking."
+        },
+        {
+          "kind": "code",
+          "path": "graphiti_core/cross_encoder/openai_reranker_client.py",
+          "lines": [
+            112,
+            112
+          ],
+          "expect": "self.client.chat.completions.create(",
+          "note": "Default reranker calls a chat model."
+        },
+        {
+          "kind": "absence",
+          "search": "Case-insensitive search for 'llm' in graphiti_core/search/",
+          "result": "One match: a docstring in search_helpers.py about formatting results as context for a model. No model client call."
+        },
+        {
+          "kind": "code",
+          "path": "graphiti_core/search/search_config.py",
+          "lines": [
+            244,
+            257
+          ],
+          "expect": "and bfs_origin_node_uuids",
+          "note": "Without search_methods, traversal is added only when starting nodes are given."
+        }
+      ]
+    },
+    {
+      "id": "C7",
+      "text": "Graphiti's graph database is 'Bring your own: Neo4j, FalkorDB, Amazon Neptune, or Relate'.",
+      "stated_in": {
+        "kind": "source",
+        "ref": "s-readme",
+        "locator": "Zep vs Graphiti, Graph database row"
+      },
+      "made_by": "project",
+      "level": 1,
+      "status": "confirmed",
+      "headline": {
+        "claimed": "Neo4j, FalkorDB, Amazon Neptune or Relate",
+        "found": "All four drivers are in the code. Neptune also needs OpenSearch. The MCP server takes two."
+      },
+      "finding": "The provider list in the code names exactly these four, each with a driver. The Neo4j client is installed with the package; the others need optional extras. Neptune also requires an Amazon OpenSearch endpoint for fulltext search. Relate runs inside the Python process and keeps data in memory unless you give it a file path. The reference MCP server accepts only Neo4j and FalkorDB. We did not run any backend or compare their behaviour.",
+      "evidence": [
+        {
+          "kind": "code",
+          "path": "graphiti_core/driver/driver.py",
+          "lines": [
+            45,
+            49
+          ],
+          "expect": "RELATE = 'relate'",
+          "note": "The four providers."
+        },
+        {
+          "kind": "code",
+          "path": "graphiti_core/driver/neptune_driver.py",
+          "lines": [
+            169,
+            170
+          ],
+          "expect": "You must provide an AOSS endpoint",
+          "note": "Neptune needs OpenSearch."
+        },
+        {
+          "kind": "code",
+          "path": "graphiti_core/driver/relate_driver.py",
+          "lines": [
+            182,
+            182
+          ],
+          "expect": "':memory:'",
+          "note": "Relate defaults to memory."
+        },
+        {
+          "kind": "code",
+          "path": "pyproject.toml",
+          "lines": [
+            39,
+            40
+          ],
+          "expect": "relate = [\"relate-db==1.0.1\"]",
+          "note": "Optional extras."
+        },
+        {
+          "kind": "code",
+          "path": "mcp_server/src/services/factories.py",
+          "lines": [
+            577,
+            578
+          ],
+          "expect": "Unsupported Database provider",
+          "note": "MCP server factory handles neo4j and falkordb only."
+        },
+        {
+          "kind": "source",
+          "ref": "s-pyproject",
+          "locator": "dependencies and optional-dependencies"
+        }
+      ]
+    }
+  ],
+  "capabilities": [
+    {
+      "id": "K1",
+      "text": "Ingests messages, text or JSON as episodes, one at a time or in bulk, and uses a language model to extract entities and facts into the graph.",
+      "level": 1,
+      "evidence": [
+        {
+          "kind": "code",
+          "path": "graphiti_core/graphiti.py",
+          "lines": [
+            1388,
+            1394
+          ],
+          "expect": "source: EpisodeType = EpisodeType.message"
+        },
+        {
+          "kind": "code",
+          "path": "graphiti_core/graphiti.py",
+          "lines": [
+            1685,
+            1685
+          ],
+          "expect": "async def add_episode_bulk("
+        },
+        {
+          "kind": "code",
+          "path": "graphiti_core/graphiti.py",
+          "lines": [
+            1558,
+            1558
+          ],
+          "expect": "await extract_nodes("
+        }
+      ]
+    },
+    {
+      "id": "K2",
+      "text": "Keeps time fields on each fact and, when two contradicting facts are both dated and one is earlier, marks one invalid while keeping it in the graph.",
+      "level": 1,
+      "evidence": [
+        {
+          "kind": "code",
+          "path": "graphiti_core/edges.py",
+          "lines": [
+            91,
+            101
+          ],
+          "expect": "datetime of when the fact stopped being true"
+        },
+        {
+          "kind": "code",
+          "path": "graphiti_core/utils/maintenance/edge_operations.py",
+          "lines": [
+            812,
+            839
+          ],
+          "expect": "edge.invalid_at = resolved_edge.valid_at"
+        }
+      ]
+    },
+    {
+      "id": "K3",
+      "text": "Searches facts, entities, episodes or communities with keyword, vector and graph traversal methods, and reranks with rank fusion, MMR, node distance, episode mentions or a cross-encoder. Not every method applies to every scope.",
+      "level": 1,
+      "evidence": [
+        {
+          "kind": "code",
+          "path": "graphiti_core/search/search_config.py",
+          "lines": [
+            48,
+            53
+          ],
+          "expect": "cross_encoder = 'cross_encoder'"
+        },
+        {
+          "kind": "code",
+          "path": "graphiti_core/search/search_config.py",
+          "lines": [
+            83,
+            85
+          ],
+          "expect": "methods=(SearchMethod.bm25,)"
+        },
+        {
+          "kind": "code",
+          "path": "graphiti_core/graphiti.py",
+          "lines": [
+            2046,
+            2046
+          ],
+          "expect": "async def search("
+        }
+      ]
+    },
+    {
+      "id": "K4",
+      "text": "Looks up the entities and facts that a given set of episodes references.",
+      "level": 1,
+      "evidence": [
+        {
+          "kind": "code",
+          "path": "graphiti_core/graphiti.py",
+          "lines": [
+            2133,
+            2133
+          ],
+          "expect": "async def get_nodes_and_edges_by_episode("
+        }
+      ]
+    },
+    {
+      "id": "K5",
+      "text": "Accepts your own entity and edge types as Pydantic models.",
+      "level": 1,
+      "evidence": [
+        {
+          "kind": "code",
+          "path": "graphiti_core/graphiti.py",
+          "lines": [
+            1399,
+            1400
+          ],
+          "expect": "edge_types: dict[str, type[BaseModel]] | None = None"
+        }
+      ]
+    },
+    {
+      "id": "K6",
+      "text": "Also offers calls to build community summaries, insert a fact triplet directly and remove an episode.",
+      "level": 1,
+      "evidence": [
+        {
+          "kind": "code",
+          "path": "graphiti_core/graphiti.py",
+          "lines": [
+            1998,
+            1998
+          ],
+          "expect": "async def build_communities("
+        },
+        {
+          "kind": "code",
+          "path": "graphiti_core/graphiti.py",
+          "lines": [
+            2178,
+            2178
+          ],
+          "expect": "async def add_triplet("
+        },
+        {
+          "kind": "code",
+          "path": "graphiti_core/graphiti.py",
+          "lines": [
+            2337,
+            2337
+          ],
+          "expect": "async def remove_episode("
+        }
+      ]
+    },
+    {
+      "id": "K7",
+      "text": "Ships a reference MCP server (tools to add, search, delete and clear memory) and a reference FastAPI REST server. The project says these are not production deployments.",
+      "level": 1,
+      "evidence": [
+        {
+          "kind": "code",
+          "path": "README.md",
+          "lines": [
+            321,
+            322
+          ],
+          "expect": "These servers are not production deployments."
+        },
+        {
+          "kind": "code",
+          "path": "mcp_server/src/graphiti_mcp_server.py",
+          "lines": [
+            375,
+            376
+          ],
+          "expect": "async def add_memory("
+        },
+        {
+          "kind": "code",
+          "path": "mcp_server/src/graphiti_mcp_server.py",
+          "lines": [
+            1003,
+            1004
+          ],
+          "expect": "async def clear_graph("
+        },
+        {
+          "kind": "code",
+          "path": "server/graph_service/routers/ingest.py",
+          "lines": [
+            57,
+            57
+          ],
+          "expect": "@router.post('/messages'"
+        }
+      ]
+    }
+  ],
+  "limitations": [
+    {
+      "id": "L1",
+      "text": "It is a library, not an agent memory product. Users, threads, ingestion, tenancy, access control, operations and developer tools are yours to build.",
+      "level": 1,
+      "evidence": [
+        {
+          "kind": "code",
+          "path": "README.md",
+          "lines": [
+            81,
+            82
+          ],
+          "expect": "ingestion, tenancy, access control, and operations"
+        },
+        {
+          "kind": "code",
+          "path": "README.md",
+          "lines": [
+            89,
+            90
+          ],
+          "expect": "Neither is an agent memory product"
+        },
+        {
+          "kind": "code",
+          "path": "README.md",
+          "lines": [
+            106,
+            109
+          ],
+          "expect": "Build your own tools"
+        }
+      ]
+    },
+    {
+      "id": "L2",
+      "text": "You need a graph database, a language model and an embedder. Ingestion calls a model; the optional GLiNER2 client runs some extraction locally but still requires a language model client for the rest.",
+      "level": 1,
+      "evidence": [
+        {
+          "kind": "code",
+          "path": "README.md",
+          "lines": [
+            81,
+            82
+          ],
+          "expect": "database, LLM, and embedder"
+        },
+        {
+          "kind": "code",
+          "path": "graphiti_core/llm_client/gliner2_client.py",
+          "lines": [
+            58,
+            59
+          ],
+          "expect": "delegated to the"
+        }
+      ]
+    },
+    {
+      "id": "L3",
+      "text": "If you pass no model runtime, embedder or reranker, the constructor creates OpenAI clients for them. Using another provider means supplying all three.",
+      "level": 1,
+      "evidence": [
+        {
+          "kind": "code",
+          "path": "graphiti_core/graphiti.py",
+          "lines": [
+            242,
+            243
+          ],
+          "expect": "client = OpenAIClient()"
+        },
+        {
+          "kind": "code",
+          "path": "graphiti_core/graphiti.py",
+          "lines": [
+            340,
+            347
+          ],
+          "expect": "self.cross_encoder = OpenAIRerankerClient()"
+        },
+        {
+          "kind": "code",
+          "path": "mcp_server/src/services/factories.py",
+          "lines": [
+            403,
+            403
+          ],
+          "expect": "which needs an OpenAI API key"
+        }
+      ]
+    },
+    {
+      "id": "L4",
+      "text": "Time windows are on facts only. Entity nodes have no validity fields, and which facts contradict each other is a language model judgment.",
+      "level": 1,
+      "evidence": [
+        {
+          "kind": "code",
+          "path": "graphiti_core/nodes.py",
+          "lines": [
+            120,
+            125
+          ],
+          "expect": "class EntityNode(Node):"
+        },
+        {
+          "kind": "code",
+          "path": "graphiti_core/utils/maintenance/edge_operations.py",
+          "lines": [
+            981,
+            983
+          ],
+          "expect": "'dedupe_edges.resolve_edge'"
+        }
+      ]
+    },
+    {
+      "id": "L5",
+      "text": "Provenance is not guaranteed for every record: add_triplet can write without an episode, and raw episode text can be configured not to be stored.",
+      "level": 1,
+      "evidence": [
+        {
+          "kind": "code",
+          "path": "graphiti_core/graphiti.py",
+          "lines": [
+            2334,
+            2334
+          ],
+          "expect": "add_nodes_and_edges_bulk(driver, [], []"
+        },
+        {
+          "kind": "code",
+          "path": "graphiti_core/graphiti.py",
+          "lines": [
+            971,
+            972
+          ],
+          "expect": "if not self.store_raw_episode_content"
+        }
+      ]
+    },
+    {
+      "id": "L6",
+      "text": "Graph traversal is not part of the default search. It needs starting node IDs or an explicit search method.",
+      "level": 1,
+      "evidence": [
+        {
+          "kind": "code",
+          "path": "graphiti_core/search/search_config.py",
+          "lines": [
+            42,
+            45
+          ],
+          "expect": "bfs = 'breadth_first_search'"
+        },
+        {
+          "kind": "code",
+          "path": "graphiti_core/search/search.py",
+          "lines": [
+            305,
+            305
+          ],
+          "expect": "bfs_origin_node_uuids is not None"
+        },
+        {
+          "kind": "code",
+          "path": "graphiti_core/search/search_config.py",
+          "lines": [
+            244,
+            257
+          ],
+          "expect": "and bfs_origin_node_uuids"
+        }
+      ]
+    },
+    {
+      "id": "L7",
+      "text": "The reference MCP server supports Neo4j and FalkorDB only, not Neptune or Relate.",
+      "level": 1,
+      "evidence": [
+        {
+          "kind": "code",
+          "path": "mcp_server/src/services/factories.py",
+          "lines": [
+            514,
+            514
+          ],
+          "expect": "case 'neo4j':"
+        },
+        {
+          "kind": "code",
+          "path": "mcp_server/src/services/factories.py",
+          "lines": [
+            539,
+            539
+          ],
+          "expect": "case 'falkordb':"
+        },
+        {
+          "kind": "code",
+          "path": "mcp_server/src/services/factories.py",
+          "lines": [
+            577,
+            578
+          ],
+          "expect": "Unsupported Database provider"
+        }
+      ]
+    },
+    {
+      "id": "L8",
+      "level": 1,
+      "text": "Default search does not remove invalidated facts. Library callers who want only current facts must pass time filters. The reference REST search routes pass none. The MCP fact search offers date-range bounds on valid_at and invalid_at only, so it cannot ask for facts that have no invalid_at or expired_at.",
+      "evidence": [
+        {
+          "kind": "code",
+          "path": "graphiti_core/search/search.py",
+          "lines": [
+            114,
+            115
+          ],
+          "expect": "search_filter = SearchFilters()"
+        },
+        {
+          "kind": "code",
+          "path": "graphiti_core/search/search_filters.py",
+          "lines": [
+            129,
+            174
+          ],
+          "expect": "if filters.expired_at is not None:"
+        },
+        {
+          "kind": "code",
+          "path": "server/graph_service/routers/retrieve.py",
+          "lines": [
+            19,
+            23
+          ],
+          "expect": "limit=query.max_facts"
+        },
+        {
+          "kind": "code",
+          "path": "server/graph_service/routers/retrieve.py",
+          "lines": [
+            50,
+            54
+          ],
+          "expect": "limit=request.max_facts"
+        },
+        {
+          "kind": "code",
+          "path": "mcp_server/src/graphiti_mcp_server.py",
+          "lines": [
+            607,
+            613
+          ],
+          "expect": "invalid_at_before=invalid_at_before"
+        },
+        {
+          "kind": "code",
+          "path": "mcp_server/src/utils/type_config.py",
+          "lines": [
+            142,
+            153
+          ],
+          "expect": "ComparisonOperator.greater_than_equal"
+        }
+      ]
+    },
+    {
+      "id": "L9",
+      "level": 1,
+      "text": "A contradiction invalidates a fact only when both facts have a valid_at date and one is strictly earlier. With a missing or equal date, neither is invalidated by it.",
+      "evidence": [
+        {
+          "kind": "code",
+          "path": "graphiti_core/utils/maintenance/edge_operations.py",
+          "lines": [
+            788,
+            799
+          ],
+          "expect": "candidate_valid_at_utc > resolved_edge_valid_at_utc"
+        },
+        {
+          "kind": "code",
+          "path": "graphiti_core/utils/maintenance/edge_operations.py",
+          "lines": [
+            812,
+            839
+          ],
+          "expect": "edge_valid_at_utc < resolved_edge_valid_at_utc"
+        }
+      ]
+    },
+    {
+      "id": "L10",
+      "level": 1,
+      "text": "Strict edge types can be set on bulk ingestion but not on single-episode add_episode.",
+      "evidence": [
+        {
+          "kind": "code",
+          "path": "graphiti_core/graphiti.py",
+          "lines": [
+            1388,
+            1407
+          ],
+          "expect": "async def add_episode("
+        },
+        {
+          "kind": "code",
+          "path": "graphiti_core/graphiti.py",
+          "lines": [
+            1692,
+            1692
+          ],
+          "expect": "strict_edge_types: bool = False"
+        }
+      ]
+    }
+  ],
+  "requirements": {
+    "platform": [
+      "Python 3.11 or higher, below 4. The embedded FalkorDB Lite option needs Python 3.12 or higher."
+    ],
+    "software": [
+      "One graph database: Neo4j, FalkorDB, Amazon Neptune with Amazon OpenSearch, or embedded Relate.",
+      "Core dependencies include the Neo4j and OpenAI client libraries and PostHog, whichever backend or model you choose."
+    ],
+    "access": [
+      "A language model. Structured output support is recommended by the project.",
+      "An embedding model for vector search.",
+      "An OpenAI API key if you keep any of the default clients."
+    ],
+    "capacity": [
+      "The README states a default of 20 concurrent operations (max_coroutines), to be lowered if the model provider returns rate limit errors.",
+      "The MCP server can fall back to a local reranker model of about 2.3 GB when the configured providers have none."
+    ],
+    "cost": [
+      "Model and embedding usage for ingestion and search, plus hosting for the graph database. None of this was measured."
+    ],
+    "evidence": [
+      {
+        "kind": "code",
+        "path": "pyproject.toml",
+        "lines": [
+          12,
+          22
+        ],
+        "expect": "requires-python = \">=3.11,<4\""
+      },
+      {
+        "kind": "code",
+        "path": "README.md",
+        "lines": [
+          165,
+          167
+        ],
+        "expect": "An API key for an LLM provider"
+      },
+      {
+        "kind": "code",
+        "path": "README.md",
+        "lines": [
+          206,
+          207
+        ],
+        "expect": "requires Python 3.12+"
+      },
+      {
+        "kind": "code",
+        "path": "mcp_server/src/services/factories.py",
+        "lines": [
+          424,
+          425
+        ],
+        "expect": "~2.3 GB"
+      },
+      {
+        "kind": "code",
+        "path": "graphiti_core/graphiti.py",
+        "lines": [
+          340,
+          347
+        ],
+        "expect": "self.embedder = OpenAIEmbedder()"
+      },
+      {
+        "kind": "source",
+        "ref": "s-readme",
+        "locator": "Installation; Default to Low Concurrency"
+      }
+    ]
+  },
+  "risks": [
+    {
+      "id": "R1",
+      "kind": "security",
+      "severity": "high",
+      "text": "The reference MCP and REST servers have no authentication, no authorization and no prompt-injection protection. Any caller that reaches them can read, change or delete data in any group_id. The project documents this as intentional. The provided compose files publish the servers on 127.0.0.1, while the container images listen on all interfaces.",
+      "applies_when": "You run mcp_server or server anywhere that other people, processes or networks can reach.",
+      "evidence": [
+        {
+          "kind": "code",
+          "path": "README.md",
+          "lines": [
+            325,
+            326
+          ],
+          "expect": "no authentication, no authorization, and no prompt-injection protection"
+        },
+        {
+          "kind": "code",
+          "path": "SECURITY.md",
+          "lines": [
+            19,
+            19
+          ],
+          "expect": "Any caller can read, change, or delete data in any `group_id`."
+        },
+        {
+          "kind": "code",
+          "path": "docker-compose.yml",
+          "lines": [
+            7,
+            7
+          ],
+          "expect": "127.0.0.1:8000:8000"
+        },
+        {
+          "kind": "code",
+          "path": "Dockerfile",
+          "lines": [
+            117,
+            117
+          ],
+          "expect": "\"--host\", \"0.0.0.0\""
+        }
+      ]
+    },
+    {
+      "id": "R2",
+      "kind": "security",
+      "severity": "medium",
+      "text": "The library gives the same trust to all episodes in a group_id. A newer episode can change or invalidate facts from an older one. Your application has to decide what gets ingested and where.",
+      "applies_when": "Content from users, web pages or other untrusted or mixed sources is ingested into a shared group_id.",
+      "evidence": [
+        {
+          "kind": "code",
+          "path": "SECURITY.md",
+          "lines": [
+            24,
+            24
+          ],
+          "expect": "the same trust to all episodes"
+        }
+      ]
+    },
+    {
+      "id": "R3",
+      "kind": "security",
+      "severity": "low",
+      "text": "Usage telemetry is on by default and uses PostHog, a core dependency. On startup the code sends a random ID, the package version, the machine architecture and the types of model, embedder, reranker and database in use. Set GRAPHITI_TELEMETRY_ENABLED=false to turn it off. We did not observe the network traffic or check what the PostHog library adds.",
+      "applies_when": "You run Graphiti without setting the variable, for example where outbound data is restricted.",
+      "evidence": [
+        {
+          "kind": "code",
+          "path": "pyproject.toml",
+          "lines": [
+            21,
+            21
+          ],
+          "expect": "\"posthog>=3.0.0\""
+        },
+        {
+          "kind": "code",
+          "path": "graphiti_core/telemetry/telemetry.py",
+          "lines": [
+            36,
+            37
+          ],
+          "expect": "os.environ.get(TELEMETRY_ENV_VAR, 'true')"
+        },
+        {
+          "kind": "code",
+          "path": "graphiti_core/graphiti.py",
+          "lines": [
+            384,
+            391
+          ],
+          "expect": "capture_event('graphiti_initialized'"
+        },
+        {
+          "kind": "code",
+          "path": "README.md",
+          "lines": [
+            981,
+            986
+          ],
+          "expect": "export GRAPHITI_TELEMETRY_ENABLED=false"
+        }
+      ]
+    },
+    {
+      "id": "R4",
+      "kind": "cost",
+      "severity": "medium",
+      "text": "Ingesting episodes calls a language model, and searches that use vector similarity need a query embedding. The optional cross-encoder reranker with the default client makes one chat completion per passage. We did not measure call counts or token use.",
+      "applies_when": "You ingest a high volume of data, use hosted models, or turn on cross-encoder reranking.",
+      "evidence": [
+        {
+          "kind": "code",
+          "path": "graphiti_core/graphiti.py",
+          "lines": [
+            1558,
+            1558
+          ],
+          "expect": "await extract_nodes("
+        },
+        {
+          "kind": "code",
+          "path": "graphiti_core/search/search.py",
+          "lines": [
+            151,
+            151
+          ],
+          "expect": "embedder.create"
+        },
+        {
+          "kind": "code",
+          "path": "graphiti_core/cross_encoder/openai_reranker_client.py",
+          "lines": [
+            110,
+            116
+          ],
+          "expect": "for openai_messages in openai_messages_list"
+        }
+      ]
+    },
+    {
+      "id": "R5",
+      "kind": "maintenance",
+      "severity": "info",
+      "text": "The version numbers for FalkorDB differ between files. The README requirements say 'FalkorDB 1.1.2'; the falkordb extra requires the Python client at 1.8.0 or newer, below 2.0, and the dev group allows 1.1.2. The README figure may mean the database server, which is versioned separately from the client. The files we read do not say which.",
+      "applies_when": "You pick FalkorDB versions from the README.",
+      "evidence": [
+        {
+          "kind": "code",
+          "path": "README.md",
+          "lines": [
+            165,
+            165
+          ],
+          "expect": "FalkorDB 1.1.2"
+        },
+        {
+          "kind": "code",
+          "path": "pyproject.toml",
+          "lines": [
+            33,
+            33
+          ],
+          "expect": "falkordb[hiredis]>=1.8.0,<2.0.0"
+        },
+        {
+          "kind": "code",
+          "path": "pyproject.toml",
+          "lines": [
+            46,
+            46
+          ],
+          "expect": "falkordb>=1.1.2,<2.0.0"
+        }
+      ]
+    },
+    {
+      "id": "R6",
+      "kind": "legal",
+      "severity": "info",
+      "text": "Contributions require a Contributor License Agreement with Zep Software, Inc. This concerns people who contribute code, not use of the released code under Apache-2.0.",
+      "applies_when": "You plan to send changes to the project.",
+      "evidence": [
+        {
+          "kind": "code",
+          "path": "Zep-CLA.md",
+          "lines": [
+            3,
+            3
+          ],
+          "expect": "Contributor License Agreement (\"CLA\") on file"
+        },
+        {
+          "kind": "source",
+          "ref": "s-cla",
+          "locator": "Opening paragraph"
+        }
+      ]
+    }
+  ],
+  "hype_gap": {
+    "summary": "No public posts were sampled, so this entry does not measure public discussion. From the project's own material: the README describes a framework for building temporal context graphs for AI agents and says it is not an agent memory product. The graph can hold what an agent learns, but the service around it is left to whoever uses it.",
+    "omitted_context": [
+      "The README says teams use Graphiti to give agents memory, and also that it is not an agent memory product (lines 89-90).",
+      "Users, threads, ingestion, tenancy, access control and operations are yours to build (README lines 81-82 and 106).",
+      "You bring your own graph database, language model and embedder.",
+      "\"Invalidated, not deleted\" depends on dated facts, and default search can still return invalidated ones.",
+      "The bundled MCP and REST servers have no authentication and are described as not for production.",
+      "Ingestion calls a language model, so there is a running cost."
+    ],
+    "sample": {
+      "method": "No public social posts are included, because no independently verified public permalinked posts were sampled. Under the Plainlets social-content privacy rule, private discovery captures and personal profile addresses are never committed to public entries. The points here come from the README and the code.",
+      "posts": []
+    }
+  },
+  "alternatives": [
+    {
+      "name": "Zep",
+      "url": "https://www.getzep.com",
+      "relation": "broader",
+      "note": "The same vendor's commercial service, built on Graphiti, with users, threads and ingestion according to the README. Not reviewed."
+    },
+    {
+      "name": "GraphRAG",
+      "relation": "different-approach",
+      "note": "The README compares the two and describes GraphRAG as batch-oriented document summarization (lines 142-155). That is the project's comparison; we did not check it."
+    }
+  ],
+  "sources": [
+    {
+      "id": "s-repo",
+      "label": "Repository",
+      "type": "repo-metadata",
+      "title": "getzep/graphiti repository, read as a local clone at the pinned commit",
+      "url": "https://github.com/getzep/graphiti",
+      "accessed": "2026-12-26",
+      "note": "Stars, forks, issues and other GitHub metadata were not read."
+    },
+    {
+      "id": "s-readme",
+      "label": "README",
+      "type": "repo-file",
+      "title": "Graphiti README at the reviewed revision",
+      "path": "README.md",
+      "accessed": "2026-12-26"
+    },
+    {
+      "id": "s-pyproject",
+      "label": "pyproject",
+      "type": "repo-file",
+      "title": "graphiti-core 1.0.1 package metadata",
+      "path": "pyproject.toml",
+      "accessed": "2026-12-26"
+    },
+    {
+      "id": "s-license",
+      "label": "LICENSE",
+      "type": "repo-file",
+      "title": "Apache License, Version 2.0",
+      "path": "LICENSE",
+      "accessed": "2026-12-26"
+    },
+    {
+      "id": "s-cla",
+      "label": "Zep CLA",
+      "type": "repo-file",
+      "title": "Zep Contributor License Agreement",
+      "path": "Zep-CLA.md",
+      "accessed": "2026-12-26"
+    }
+  ],
+  "not_verified": [
+    "Anything at runtime. No code, tests, examples, installers, containers or servers were run, so no claim here is at evidence level 2.",
+    "Any database backend (Neo4j, FalkorDB, Neptune with OpenSearch, Relate), including driver correctness and parity between them.",
+    "Any language model, embedder or reranker call. Extraction, deduplication, contradiction and timestamp accuracy were not measured.",
+    "Latency, precision and scale claims, including \"typically sub-second latency\" and the sub-200ms figure given for Zep. No benchmarks were run.",
+    "Whether each database fulltext index scores matches with BM25.",
+    "Telemetry network traffic.",
+    "The paper linked from the README (arXiv 2501.13956) and any Zep product claim.",
+    "The reference servers were read for capabilities and access control only, not audited for security.",
+    "Concurrent ingestion mode and the community and saga summary features.",
+    "Whether \"FalkorDB 1.1.2\" in the README refers to the database server or the Python client.",
+    "Public discussion about the project. No social posts were sampled or verified."
+  ],
+  "changelog": [
+    {
+      "version": 1,
+      "date": "2026-12-26",
+      "kind": "first-review",
+      "summary": "First review draft, revised to address independent adjudication feedback. Static reading of commit 6a2a9da."
+    }
+  ]
+}
