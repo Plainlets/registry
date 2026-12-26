@@ -13,5 +13,6 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 24
+      # Until @plainlets/gate is on npm, run the pinned tag straight from the public repo.
       - name: Run the public gate at the pinned version
-        run: npx --yes "@plainlets/gate@$(cat .github/gate-version)" check .
+        run: npx --yes "github:Plainlets/gate#$(cat .github/gate-version)" check .

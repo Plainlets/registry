@@ -23,7 +23,7 @@ The checker that validates entries is separate and open source: [`plainlets/gate
 (Apache-2.0, published as `@plainlets/gate`). Every pull request here runs it, so you see the same pass or fail we do:
 
 ```sh
-npx @plainlets/gate check .
+npx github:Plainlets/gate#v0.1.0 check .
 ```
 
 The website, the agents that prepare drafts, and the other tooling are not in this repository.

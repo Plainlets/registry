@@ -17,7 +17,7 @@ Disagreement with a verdict is not an error. Please show what the source says, n
 
 You can send a pull request that changes an entry. It must:
 
-- pass `npx @plainlets/gate check .` (CI runs it);
+- pass `npx github:Plainlets/gate#v0.1.0 check .` (CI runs it);
 - touch only `entries/`, `schema/`, `corrections/` or repository metadata (`paths` CI enforces this);
 - cite evidence for every changed finding; code citations carry `expect` text and are re-verified by a maintainer.
 
