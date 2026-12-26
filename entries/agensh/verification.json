@@ -1,7 +1,7 @@
 {
-  "tool": "scripts/verify-source.mjs",
+  "tool": "@plainlets/gate@0.1.0",
   "revision": "b1b4a11e67d5dae759240b56c2babbbbf1344f73",
-  "verified_at": "2026-12-25",
+  "verified_at": "2026-12-26",
   "code_citations": 38,
   "code_citations_verified": 38,
   "fingerprint": "6a7ed84289506dcbe12a5b620ea853ed7b03f6b882c47653d8f99945db4e48b9"
